@@ -7,10 +7,11 @@ const globalBoot = globalThis as { __smBoot?: boolean };
 
 export async function boot() {
   if (globalBoot.__smBoot) return;
-  globalBoot.__smBoot = true;
   await query('SELECT 1');
   await seedIfEmpty();
   await purgeExpired();
+  globalBoot.__smBoot = true;
+  if (process.env.VERCEL) return;
   const keepAliveMs = Number(env('DB_KEEPALIVE_MS', String(4 * 60 * 1000)));
   const timer = setInterval(() => {
     void query('SELECT 1').catch(() => undefined);

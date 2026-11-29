@@ -54,7 +54,12 @@ let booted: Promise<void> | null = null;
 
 function ensureBoot() {
   if (!booted) {
-    booted = import('./boot').then((mod) => mod.boot());
+    booted = import('./boot')
+      .then((mod) => mod.boot())
+      .catch((error) => {
+        booted = null;
+        throw error;
+      });
   }
   return booted;
 }
@@ -63,19 +68,19 @@ type RouteContext = {
   params: Promise<Record<string, string | string[] | undefined>>;
 };
 
-export function route(fn: Handler, options?: { public?: boolean }) {
+export function route(fn: Handler, options?: { public?: boolean; boot?: boolean }) {
   return async function routeHandler(req: Request, ctx: RouteContext): Promise<Response> {
     if (req.method === 'OPTIONS') return preflight(req);
     try {
-      await ensureBoot();
+      if (options?.boot !== false) await ensureBoot();
       if (!options?.public) {
         const { assertAuth } = await import('./auth');
         const denied = assertAuth(req);
         if (denied) return applyCors(req, denied);
       }
-      const raw = await ctx.params;
+      const raw = ctx?.params ? await ctx.params : {};
       const params: Record<string, string> = {};
-      for (const [key, value] of Object.entries(raw)) {
+      for (const [key, value] of Object.entries(raw ?? {})) {
         if (value == null) continue;
         params[key] = Array.isArray(value) ? String(value[0] ?? '') : String(value);
       }
@@ -83,12 +88,11 @@ export function route(fn: Handler, options?: { public?: boolean }) {
     } catch (error) {
       if (error instanceof HttpError) return jsonError(req, error.status, error.body);
       console.error(error);
-      const message =
-        env('NODE_ENV', 'development') === 'production'
-          ? 'Internal server error'
-          : error instanceof Error
-            ? error.message
-            : 'Internal server error';
+      const path = new URL(req.url).pathname;
+      const detail = error instanceof Error ? error.message : 'Internal server error';
+      const message = path === '/api/health' || env('NODE_ENV', 'development') !== 'production'
+        ? detail
+        : 'Internal server error';
       return jsonError(req, 500, message);
     }
   };
