@@ -1,0 +1,24 @@
+{
+  "name": "student-management-api-next",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Next.js API for Student Management. Same routes, auth, and Supabase database as the NestJS backend.",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start"
+  },
+  "dependencies": {
+    "dotenv": "^16.6.1",
+    "next": "^15.5.6",
+    "pg": "^8.22.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "@types/pg": "^8.11.10",
+    "@types/react": "^19.0.2",
+    "typescript": "^5.7.2"
+  }
+}
