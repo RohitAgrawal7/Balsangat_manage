@@ -52,3 +52,9 @@ build/
 !.env.example
 !.env.*.example
 .vercel/
+
+# Generated app builds and archives. GitHub rejects any file over 100 MB.
+Mobile_app/build/
+*.apk
+*.aab
+Website.zip
